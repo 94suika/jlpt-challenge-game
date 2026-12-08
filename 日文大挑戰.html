@@ -1,0 +1,1443 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JLPT N5～N2 日語動詞分類大挑戰</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts (Noto Sans JP & Noto Sans TC) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+            background-color: #fdf8f5;
+            background-image: radial-gradient(#e5d5c5 1px, transparent 1px);
+            background-size: 20px 20px;
+            user-select: none;
+        }
+
+        .jp-font {
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+
+        /* 按鈕立體與點擊效果 */
+        .btn-3d {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.15);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+        }
+
+        /* 卡片彈出動畫 */
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 答錯震動動畫 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* 聲波動畫 */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+        .speaking-ring::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            border: 2px solid #f43f5e;
+            animation: pulse-ring 1s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 text-slate-800">
+
+    <!-- 主容器 -->
+    <div id="app-container" class="w-full max-w-xl bg-white rounded-3xl shadow-xl border-2 border-orange-100 overflow-hidden transition-all duration-300">
+        
+        <!-- 頂部裝飾條 -->
+        <div class="bg-gradient-to-r from-rose-400 via-orange-400 to-amber-400 h-3 w-full"></div>
+
+        <!-- 1. 開始畫面 (Start Screen) -->
+        <div id="start-screen" class="p-6 sm:p-10 text-center animate-pop">
+            <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-rose-100 text-rose-500 mb-4 shadow-inner">
+                <i class="fa-solid fa-torii-gate text-4xl"></i>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-800 tracking-tight mb-2">
+                JLPT 日語學習大挑戰
+            </h1>
+            <p class="text-slate-500 text-sm sm:text-base mb-5">
+                自由搭配「學習類別、級數與題數」，隨時展開日語實戰測驗！
+            </p>
+
+            <!-- 分類規則小抄卡片 -->
+            <div id="cheat-sheet" class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 mb-5 text-left text-xs sm:text-sm space-y-1.5">
+                <div class="font-bold text-amber-800 flex items-center gap-1.5 mb-1">
+                    <i class="fa-solid fa-lightbulb text-amber-500"></i> 快速分類口訣（以「ます形」判斷）：
+                </div>
+                <p><span class="inline-block w-16 font-bold text-blue-600">第一類：</span>「ます」前面是 <span class="font-bold underline">い段音</span>（例：書<span class="text-rose-500 font-bold">き</span>ます）</p>
+                <p><span class="inline-block w-16 font-bold text-emerald-600">第二類：</span>「ます」前面是 <span class="font-bold underline">え段音</span> + 少數い段特例（例：食<span class="text-rose-500 font-bold">べ</span>ます、見ます）</p>
+                <p><span class="inline-block w-16 font-bold text-purple-600">第三類：</span>只有 <span class="font-bold underline">来ます（きます）</span> 與 <span class="font-bold underline">します</span>（含動作性名詞+します）</p>
+            </div>
+
+            <!-- 步驟 1：選擇學習類別 (單字 / 動詞 / 文法) -->
+            <div class="mb-2 font-bold text-slate-700 text-sm flex items-center justify-center gap-1.5">
+                <span class="bg-indigo-500 text-white text-xs px-2 py-0.5 rounded-full">步驟 1</span>
+                <span>選擇挑戰類別：</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 mb-5">
+                <button onclick="selectCategory('vocab')" id="cat-btn-vocab" class="cat-btn py-2.5 px-2 rounded-xl font-black text-sm border-2 border-slate-200 bg-white text-slate-600 hover:border-indigo-300 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-spell-check text-xs"></i>
+                    <span>單字</span>
+                </button>
+                <button onclick="selectCategory('verb')" id="cat-btn-verb" class="cat-btn py-2.5 px-2 rounded-xl font-black text-sm border-2 border-indigo-500 bg-indigo-500 text-white shadow-sm transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-language text-xs"></i>
+                    <span>動詞</span>
+                </button>
+                <button onclick="selectCategory('grammar')" id="cat-btn-grammar" class="cat-btn py-2.5 px-2 rounded-xl font-black text-sm border-2 border-slate-200 bg-white text-slate-600 hover:border-indigo-300 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-book-bookmark text-xs"></i>
+                    <span>文法</span>
+                </button>
+            </div>
+
+            <!-- 步驟 2：選擇 JLPT 級數 -->
+            <div class="mb-2 font-bold text-slate-700 text-sm flex items-center justify-center gap-1.5">
+                <span class="bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full">步驟 2</span>
+                <span>選擇挑戰級數：</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2 mb-5">
+                <button onclick="selectLevel('N5')" id="lvl-btn-N5" class="lvl-btn py-2 px-1 rounded-xl font-black text-sm sm:text-base border-2 border-rose-500 bg-rose-500 text-white shadow-sm transition-all cursor-pointer">
+                    N5
+                </button>
+                <button onclick="selectLevel('N4')" id="lvl-btn-N4" class="lvl-btn py-2 px-1 rounded-xl font-black text-sm sm:text-base border-2 border-slate-200 bg-white text-slate-600 hover:border-rose-300 transition-all cursor-pointer">
+                    N4
+                </button>
+                <button onclick="selectLevel('N3')" id="lvl-btn-N3" class="lvl-btn py-2 px-1 rounded-xl font-black text-sm sm:text-base border-2 border-slate-200 bg-white text-slate-600 hover:border-rose-300 transition-all cursor-pointer">
+                    N3
+                </button>
+                <button onclick="selectLevel('N2')" id="lvl-btn-N2" class="lvl-btn py-2 px-1 rounded-xl font-black text-sm sm:text-base border-2 border-slate-200 bg-white text-slate-600 hover:border-rose-300 transition-all cursor-pointer">
+                    N2
+                </button>
+                <button onclick="selectLevel('ALL')" id="lvl-btn-ALL" class="lvl-btn py-2 px-1 rounded-xl font-black text-xs sm:text-sm border-2 border-slate-200 bg-white text-slate-600 hover:border-rose-300 transition-all cursor-pointer">
+                    全部綜合
+                </button>
+            </div>
+
+            <!-- 步驟 3：選擇挑戰題數 -->
+            <div class="mb-2 font-bold text-slate-700 text-sm flex items-center justify-center gap-1.5">
+                <span class="bg-orange-500 text-white text-xs px-2 py-0.5 rounded-full">步驟 3</span>
+                <span>選擇挑戰題數（立即開始）：</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-5">
+                <button onclick="startGame(10)" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 cursor-pointer">
+                    <span class="text-2xl font-black">10 題</span>
+                    <span class="text-xs opacity-90">小試身手</span>
+                </button>
+                <button onclick="startGame(20)" class="btn-3d bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 cursor-pointer">
+                    <span class="text-2xl font-black">20 題</span>
+                    <span class="text-xs opacity-90">標準特訓</span>
+                </button>
+                <button onclick="startGame(30)" class="btn-3d bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 px-2 rounded-2xl flex flex-col items-center justify-center gap-1 cursor-pointer">
+                    <span class="text-2xl font-black">30 題</span>
+                    <span class="text-xs opacity-90">大師挑戰</span>
+                </button>
+            </div>
+
+            <div class="text-xs text-slate-400 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-volume-high"></i>
+                <span>目前「<strong id="selected-cat-label" class="text-indigo-500">動詞</strong> · <strong id="selected-level-label" class="text-rose-500">N5</strong>」題庫共收錄 <strong id="total-vocab-count" class="text-slate-600">0</strong> 題</span>
+            </div>
+        </div>
+
+        <!-- 2. 遊戲畫面 (Game Screen) -->
+        <div id="game-screen" class="hidden p-6 sm:p-8">
+            <!-- 頂部進度與計分 -->
+            <div class="flex items-center justify-between mb-3 text-sm font-bold">
+                <div class="flex items-center gap-2 text-slate-600">
+                    <span id="game-cat-badge" class="bg-indigo-500 text-white px-2.5 py-1 rounded-full text-xs font-black">
+                        動詞
+                    </span>
+                    <span id="game-level-badge" class="bg-rose-500 text-white px-2.5 py-1 rounded-full text-xs font-black">
+                        N5
+                    </span>
+                    <span class="bg-slate-100 px-3 py-1 rounded-full">
+                        第 <span id="current-q-num" class="text-rose-500 text-base">1</span> / <span id="total-q-num">10</span> 題
+                    </span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-emerald-600 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-check"></i> <span id="score-correct">0</span>
+                    </span>
+                    <span class="text-rose-500 flex items-center gap-1">
+                        <i class="fa-solid fa-circle-xmark"></i> <span id="score-wrong">0</span>
+                    </span>
+                    <button onclick="confirmQuit()" title="放棄挑戰" class="text-slate-400 hover:text-slate-600 p-1 ml-1 cursor-pointer">
+                        <i class="fa-solid fa-house"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 進度條 -->
+            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden mb-6">
+                <div id="progress-bar" class="bg-gradient-to-r from-rose-400 to-orange-400 h-full transition-all duration-300" style="width: 10%"></div>
+            </div>
+
+            <!-- 單字題目卡片 -->
+            <div id="word-card" class="relative bg-slate-50 border-2 border-slate-200/80 rounded-3xl p-6 sm:p-8 text-center mb-5 transition-all">
+                <!-- 單字所屬級數標籤 (左上角，綜合挑戰時特別實用) -->
+                <span id="word-level-tag" class="absolute top-4 left-4 bg-slate-200/80 text-slate-600 text-xs font-black px-2.5 py-1 rounded-full">
+                    N5
+                </span>
+
+                <!-- 發音按鈕 -->
+                <button id="audio-btn" onclick="speakCurrentWord()" class="relative mx-auto mb-3 w-14 h-14 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-600 flex items-center justify-center transition-colors shadow-sm cursor-pointer" title="點擊播放發音">
+                    <i class="fa-solid fa-volume-high text-xl"></i>
+                </button>
+
+                <!-- 假名與漢字顯示區 (點擊也可發音) -->
+                <div onclick="speakCurrentWord()" class="cursor-pointer group">
+                    <div id="word-display" class="jp-font text-4xl sm:text-5xl font-black text-slate-800 tracking-wide mb-3 mt-2 group-hover:scale-105 transition-transform">
+                        <ruby>食<rt class="text-sm sm:text-base font-medium text-slate-500">た</rt></ruby>べる
+                    </div>
+                    <div id="word-meaning" class="inline-block bg-white border border-slate-200 px-4 py-1 rounded-full text-sm sm:text-base font-bold text-slate-600 shadow-xs">
+                        吃
+                    </div>
+                </div>
+
+                <!-- 提示按鈕 (右上角) -->
+                <button id="hint-btn" onclick="showHint()" class="absolute top-4 right-4 bg-amber-100 hover:bg-amber-200 text-amber-700 text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-lightbulb"></i> 提示
+                </button>
+            </div>
+
+            <!-- 提示顯示區塊 (預設隱藏) -->
+            <div id="hint-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 mb-5 text-sm text-amber-900 animate-pop">
+                <div class="flex items-start gap-2.5">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-500 mt-1"></i>
+                    <div>
+                        <div class="font-bold text-amber-800 mb-0.5">學習提示：</div>
+                        <p id="hint-text" class="leading-relaxed"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 作答反饋區塊 (答對或答錯時短暫顯示) -->
+            <div id="feedback-banner" class="hidden rounded-2xl p-3.5 mb-5 text-center font-bold text-sm sm:text-base animate-pop">
+            </div>
+
+            <!-- 選項按鈕容器 (依類別動態渲染) -->
+            <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <!-- 動態產生選項按鈕 -->
+            </div>
+
+            <!-- 下一題按鈕 (答錯時停留讓使用者看解析，點擊下一題繼續) -->
+            <div id="next-btn-container" class="hidden mt-4">
+                <button onclick="nextQuestion()" class="btn-3d w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                    <span>下一題</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 3. 結算畫面 (Result Screen) -->
+        <div id="result-screen" class="hidden p-6 sm:p-8 text-center animate-pop">
+            <div id="result-badge" class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-100 text-amber-500 mb-3 text-4xl shadow-inner">
+                <i class="fa-solid fa-trophy"></i>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 mb-1">挑戰完成！</h2>
+            <p id="result-comment" class="text-slate-500 text-sm mb-6">表現非常優秀，繼續保持！</p>
+
+            <!-- 成績統計面板 -->
+            <div class="grid grid-cols-3 gap-3 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 mb-6">
+                <div class="flex flex-col">
+                    <span class="text-xs text-slate-400 font-bold mb-1">總題數</span>
+                    <span id="res-total" class="text-2xl font-black text-slate-700">10</span>
+                </div>
+                <div class="flex flex-col border-x border-slate-200">
+                    <span class="text-xs text-emerald-600 font-bold mb-1">答對題數</span>
+                    <span id="res-correct" class="text-2xl font-black text-emerald-600">8</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xs text-rose-500 font-bold mb-1">答錯題數</span>
+                    <span id="res-wrong" class="text-2xl font-black text-rose-500">2</span>
+                </div>
+            </div>
+
+            <!-- 錯題複習區塊 -->
+            <div id="wrong-list-section" class="text-left mb-6">
+                <h3 class="font-bold text-slate-700 text-sm mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-rose-500"></i>
+                    <span>需要複習的錯誤動詞（點擊可聽發音）：</span>
+                </h3>
+                <div id="wrong-list-container" class="max-h-60 overflow-y-auto space-y-2.5 pr-1">
+                    <!-- 動態插入錯題項目 -->
+                </div>
+            </div>
+
+            <!-- 全對慶祝區塊 (無錯題時顯示) -->
+            <div id="perfect-section" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-5 mb-6 text-emerald-800">
+                <i class="fa-solid fa-star text-2xl text-amber-400 mb-2"></i>
+                <div class="font-bold">太厲害了！全數答對，沒有任何錯題！</div>
+                <div class="text-xs text-emerald-600 mt-1">你已經完全掌握這個級數的重點內容囉！</div>
+            </div>
+
+            <!-- 操作按鈕 -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button id="retry-wrong-btn" onclick="retryWrongWords()" class="hidden btn-3d bg-rose-500 hover:bg-rose-600 text-white font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>只複習錯題 (<span id="retry-wrong-count">0</span>題)</span>
+                </button>
+                <button onclick="resetToHome()" class="btn-3d bg-slate-800 hover:bg-slate-900 text-white font-bold py-3.5 px-4 rounded-2xl flex items-center justify-center gap-2 cursor-pointer col-span-1 sm:col-auto">
+                    <i class="fa-solid fa-house"></i>
+                    <span>返回主選單</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 自訂確認視窗 (取代原生 confirm) -->
+    <div id="quit-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center animate-pop">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-lg font-black text-slate-800 mb-1">確定要離開目前挑戰嗎？</h3>
+            <p class="text-sm text-slate-500 mb-5">目前的作答進度將不會被保留。</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeQuitModal()" class="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-700 cursor-pointer">
+                    繼續挑戰
+                </button>
+                <button onclick="resetToHome()" class="py-2.5 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 font-bold text-white cursor-pointer">
+                    確定離開
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. JLPT N5 ~ N2 必考動詞資料庫
+        // ==========================================
+        const ALL_VERBS = [
+            // ================= N5 動詞 =================
+            // 第一類
+            { level: "N5", kanji: "行く", kana: "いく", masu: "行きます", meaning: "去", type: 1, hint: "字尾為「く」，ます形為「行きます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "飲む", kana: "のむ", masu: "飲みます", meaning: "喝", type: 1, hint: "字尾為「む」，ます形為「飲みます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "書く", kana: "かく", masu: "書きます", meaning: "寫", type: 1, hint: "字尾為「く」，ます形為「書きます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "読む", kana: "よむ", masu: "読みます", meaning: "讀、看書", type: 1, hint: "字尾為「む」，ます形為「読みます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "聞く", kana: "きく", masu: "聞きます", meaning: "聽、問", type: 1, hint: "字尾為「く」，ます形為「聞きます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "話す", kana: "はなす", masu: "話します", meaning: "說話、交談", type: 1, hint: "字尾為「す」，ます形為「話します」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "買う", kana: "かう", masu: "買います", meaning: "買", type: 1, hint: "字尾為「う」，ます形為「買います」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "会う", kana: "あう", masu: "会います", meaning: "見面", type: 1, hint: "字尾為「う」，ます形為「会います」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "待つ", kana: "まつ", masu: "待ちます", meaning: "等待", type: 1, hint: "字尾為「つ」，ます形為「待ちます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "立つ", kana: "たつ", masu: "立ちます", meaning: "站立", type: 1, hint: "字尾為「つ」，ます形為「立ちます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "持つ", kana: "もつ", masu: "持ちます", meaning: "拿、持有", type: 1, hint: "字尾為「つ」，ます形為「持ちます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "遊ぶ", kana: "あそぶ", masu: "遊びます", meaning: "玩耍", type: 1, hint: "字尾為「ぶ」，ます形為「遊びます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "泳ぐ", kana: "およぐ", masu: "泳ぎます", meaning: "游泳", type: 1, hint: "字尾為「ぐ」，ます形為「泳ぎます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "急ぐ", kana: "いそぐ", masu: "急ぎます", meaning: "趕快、急忙", type: 1, hint: "字尾為「ぐ」，ます形為「急ぎます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "死ぬ", kana: "しぬ", masu: "死にます", meaning: "死亡", type: 1, hint: "日語中唯一字尾為「ぬ」的動詞，ます形為「死にます」，屬於第一類動詞。" },
+            { level: "N5", kanji: "休む", kana: "やすむ", masu: "休みます", meaning: "休息", type: 1, hint: "字尾為「む」，ます形為「休みます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "住む", kana: "すむ", masu: "住みます", meaning: "居住", type: 1, hint: "字尾為「む」，ます形為「住みます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "使う", kana: "つかう", masu: "使います", meaning: "使用", type: 1, hint: "字尾為「う」，ます形為「使います」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "洗う", kana: "あらう", masu: "洗います", meaning: "洗", type: 1, hint: "字尾為「う」，ます形為「洗います」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "歌う", kana: "うたう", masu: "歌います", meaning: "唱歌", type: 1, hint: "字尾為「う」，ます形為「歌います」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "歩く", kana: "あるく", masu: "歩きます", meaning: "走路", type: 1, hint: "字尾為「く」，ます形為「歩きます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "働く", kana: "はたらく", masu: "働きます", meaning: "工作", type: 1, hint: "字尾為「く」，ます形為「働きます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "弾く", kana: "ひく", masu: "弾きます", meaning: "彈奏(樂器)", type: 1, hint: "字尾為「く」，ます形為「弾きます」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "押す", kana: "おす", masu: "押します", meaning: "推、按", type: 1, hint: "字尾為「す」，ます形為「押します」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "出す", kana: "だす", masu: "出します", meaning: "拿出、寄出", type: 1, hint: "字尾為「す」，ます形為「出します」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "消す", kana: "けす", masu: "消します", meaning: "關掉、擦掉", type: 1, hint: "字尾為「す」，ます形為「消します」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "取る", kana: "とる", masu: "取ります", meaning: "拿取", type: 1, hint: "字尾為「る」，ます形為「取ります」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "撮る", kana: "とる", masu: "撮ります", meaning: "拍照", type: 1, hint: "字尾為「る」，ます形為「撮ります」(い段音)，屬於第一類動詞。" },
+            { level: "N5", kanji: "作る", kana: "つくる", masu: "作ります", meaning: "製作、煮飯", type: 1, hint: "「る」前面是「く」(う段)，ます形為「作ります」，屬於第一類動詞。" },
+            { level: "N5", kanji: "売る", kana: "うる", masu: "売ります", meaning: "賣", type: 1, hint: "「る」前面是「う」(う段)，ます形為「売ります」，屬於第一類動詞。" },
+            { level: "N5", kanji: "乗る", kana: "のる", masu: "乗ります", meaning: "搭乘", type: 1, hint: "「る」前面是「の」(お段)，ます形為「乗ります」，屬於第一類動詞。" },
+            { level: "N5", kanji: "登る", kana: "のぼる", masu: "登ります", meaning: "攀登", type: 1, hint: "「る」前面是「ぼ」(お段)，ます形為「登ります」，屬於第一類動詞。" },
+            { level: "N5", kanji: "終わる", kana: "おわる", masu: "終わります", meaning: "結束", type: 1, hint: "「る」前面是「わ」(あ段)，ます形為「終わります」，屬於第一類動詞。" },
+            { level: "N5", kanji: "始まる", kana: "はじまる", masu: "始まります", meaning: "開始", type: 1, hint: "「る」前面是「ま」(あ段)，ます形為「始まります」，屬於第一類動詞。" },
+            { level: "N5", kanji: "分かる", kana: "わかる", masu: "分かります", meaning: "明白、懂", type: 1, hint: "「る」前面是「か」(あ段)，ます形為「分かります」，屬於第一類動詞。" },
+            { level: "N5", kanji: "ある", kana: "ある", masu: "あります", meaning: "有、在(無生命)", type: 1, hint: "「る」前面是「あ」(あ段)，ます形為「あります」，屬於第一類動詞。" },
+            { level: "N5", kanji: "帰る", kana: "かえる", masu: "帰ります", meaning: "回家、回去", type: 1, hint: "⚠️ N5必考陷阱題！雖然字尾是「える」，但它是第一類動詞，ます形為「帰ります」。" },
+            { level: "N5", kanji: "切る", kana: "きる", masu: "切ります", meaning: "切、剪", type: 1, hint: "⚠️ N5必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「切ります」。" },
+            { level: "N5", kanji: "入る", kana: "はいる", masu: "入ります", meaning: "進入", type: 1, hint: "⚠️ N5必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「入ります」。" },
+            { level: "N5", kanji: "走る", kana: "はしる", masu: "走ります", meaning: "跑步", type: 1, hint: "⚠️ N5必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「走ります」。" },
+            { level: "N5", kanji: "知る", kana: "しる", masu: "知ります", meaning: "知道", type: 1, hint: "⚠️ N5必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「知ります」。" },
+            { level: "N5", kanji: "要る", kana: "いる", masu: "要ります", meaning: "需要", type: 1, hint: "⚠️ N5必考陷阱題！雖然讀音是「いる」，但「需要」是第一類動詞，ます形為「要ります」。" },
+            // 第二類
+            { level: "N5", kanji: "食べる", kana: "たべる", masu: "食べます", meaning: "吃", type: 2, hint: "字尾為「える」段音，去掉る直接加ます →「食べます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "寝る", kana: "ねる", masu: "寝ます", meaning: "睡覺", type: 2, hint: "字尾為「える」段音，去掉る直接加ます →「寝ます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "教える", kana: "おしえる", masu: "教えます", meaning: "教、告訴", type: 2, hint: "字尾為「える」段音，ます形為「教えます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "覚える", kana: "おぼえる", masu: "覚えます", meaning: "記住、背誦", type: 2, hint: "字尾為「える」段音，ます形為「覚えます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "忘れる", kana: "わすれる", masu: "忘れます", meaning: "忘記", type: 2, hint: "字尾為「える」段音，ます形為「忘れます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "開ける", kana: "あける", masu: "開けます", meaning: "打開", type: 2, hint: "字尾為「える」段音，ます形為「開けます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "閉める", kana: "しめる", masu: "閉めます", meaning: "關閉", type: 2, hint: "字尾為「える」段音，ます形為「閉めます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "つける", kana: "つける", masu: "つけます", meaning: "打開(電器)", type: 2, hint: "字尾為「える」段音，ます形為「つけます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "見せる", kana: "みせる", masu: "見せます", meaning: "給...看", type: 2, hint: "字尾為「える」段音，ます形為「見せます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "出かける", kana: "でかける", masu: "出かけます", meaning: "出門", type: 2, hint: "字尾為「える」段音，ます形為「出かけます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "出る", kana: "でる", masu: "出ます", meaning: "出去、離開", type: 2, hint: "字尾為「える」段音，ます形為「出ます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "入れる", kana: "いれる", masu: "入れます", meaning: "放入", type: 2, hint: "字尾為「える」段音，ます形為「入れます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "答える", kana: "こたえる", masu: "答えます", meaning: "回答", type: 2, hint: "字尾為「える」段音，ます形為「答えます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "疲れる", kana: "つかれる", masu: "疲れます", meaning: "疲累", type: 2, hint: "字尾為「える」段音，ます形為「疲れます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "見る", kana: "みる", masu: "見ます", meaning: "看", type: 2, hint: "字尾為「いる」段音（上一段），去掉る加ます →「見ます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "いる", kana: "いる", masu: "います", meaning: "有、在(有生命)", type: 2, hint: "字尾為「いる」段音（上一段），ます形為「います」，屬於第二類動詞。" },
+            { level: "N5", kanji: "起きる", kana: "おきる", masu: "起きます", meaning: "起床", type: 2, hint: "⚠️ N5必記上一段！字尾「きる」為い段音，ます形為「起きます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "借りる", kana: "かりる", masu: "借ります", meaning: "借入", type: 2, hint: "⚠️ N5必記上一段！字尾「りる」為い段音，ます形為「借ります」，屬於第二類動詞。" },
+            { level: "N5", kanji: "浴びる", kana: "あびる", masu: "浴びます", meaning: "淋浴", type: 2, hint: "⚠️ N5必記上一段！字尾「びる」為い段音，ます形為「浴びます」，屬於第二類動詞。" },
+            { level: "N5", kanji: "降りる", kana: "おりる", masu: "降ります", meaning: "下車", type: 2, hint: "⚠️ N5必記上一段！字尾「りる」為い段音，ます形為「降ります」，屬於第二類動詞。" },
+            { level: "N5", kanji: "着る", kana: "きる", masu: "着ます", meaning: "穿(上半身衣服)", type: 2, hint: "⚠️ N5必記上一段！「穿衣服」是第二類動詞，ます形為「着ます」。" },
+            { level: "N5", kanji: "できる", kana: "できる", masu: "できます", meaning: "會、能夠、完成", type: 2, hint: "字尾「きる」為い段音（上一段），ます形為「できます」，屬於第二類動詞。" },
+            // 第三類
+            { level: "N5", kanji: "来る", kana: "くる", masu: "来ます（きます）", meaning: "來", type: 3, hint: "日語唯二的完全不規則動詞之一（カ行變格），ます形讀作「きます」，屬於第三類動詞。" },
+            { level: "N5", kanji: "する", kana: "する", masu: "します", meaning: "做", type: 3, hint: "日語唯二的完全不規則動詞之一（サ行變格），ます形為「します」，屬於第三類動詞。" },
+            { level: "N5", kanji: "勉強する", kana: "べんきょうする", masu: "勉強します", meaning: "讀書、學習", type: 3, hint: "動作性名詞「勉強」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "結婚する", kana: "けっこんする", masu: "結婚します", meaning: "結婚", type: 3, hint: "動作性名詞「結婚」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "買い物する", kana: "かいものする", masu: "買い物します", meaning: "購物、買東西", type: 3, hint: "動作性名詞「買い物」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "掃除する", kana: "そうじする", masu: "掃除します", meaning: "打掃", type: 3, hint: "動作性名詞「掃除」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "洗濯する", kana: "せんたくする", masu: "洗濯します", meaning: "洗衣服", type: 3, hint: "動作性名詞「洗濯」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "料理する", kana: "りょうりする", masu: "料理します", meaning: "做菜、料理", type: 3, hint: "動作性名詞「料理」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "散歩する", kana: "さんぽする", masu: "散歩します", meaning: "散步", type: 3, hint: "動作性名詞「散歩」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "電話する", kana: "でんわする", masu: "電話します", meaning: "打電話", type: 3, hint: "動作性名詞「電話」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "旅行する", kana: "りょこうする", masu: "旅行します", meaning: "旅行", type: 3, hint: "動作性名詞「旅行」＋「する」，屬於第三類動詞。" },
+            { level: "N5", kanji: "コピーする", kana: "コピーする", masu: "コピーします", meaning: "影印", type: 3, hint: "外來語動作名詞「コピー」＋「する」，屬於第三類動詞。" },
+
+            // ================= N4 動詞 =================
+            // 第一類
+            { level: "N4", kanji: "選ぶ", kana: "えらぶ", masu: "選びます", meaning: "選擇、挑選", type: 1, hint: "字尾為「ぶ」，ます形為「選びます」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "運ぶ", kana: "はこぶ", masu: "運びます", meaning: "搬運", type: 1, hint: "字尾為「ぶ」，ます形為「運びます」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "払う", kana: "はらう", masu: "払います", meaning: "支付、付款", type: 1, hint: "字尾為「う」，ます形為「払います」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "拾う", kana: "ひろう", masu: "拾います", meaning: "撿起", type: 1, hint: "字尾為「う」，ます形為「拾います」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "誘う", kana: "さそう", masu: "誘います", meaning: "邀請、約", type: 1, hint: "字尾為「う」，ます形為「誘います」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "笑う", kana: "わらう", masu: "笑います", meaning: "笑", type: 1, hint: "字尾為「う」，ます形為「笑います」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "直す", kana: "なおす", masu: "直します", meaning: "修理、改正", type: 1, hint: "字尾為「す」，ます形為「直します」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "落とす", kana: "おとす", masu: "落とします", meaning: "弄掉、使落下", type: 1, hint: "字尾為「す」，ます形為「落とします」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "探す", kana: "さがす", masu: "探します", meaning: "尋找", type: 1, hint: "字尾為「す」，ます形為「探します」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "届く", kana: "とどく", masu: "届きます", meaning: "寄到、送達", type: 1, hint: "字尾為「く」，ます形為「届きます」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "動く", kana: "うごく", masu: "動きます", meaning: "移動、運轉", type: 1, hint: "字尾為「く」，ます形為「動きます」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "騒ぐ", kana: "さわぐ", masu: "騒ぎます", meaning: "吵鬧", type: 1, hint: "字尾為「ぐ」，ます形為「騒ぎます」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "勝つ", kana: "かつ", masu: "勝ちます", meaning: "獲勝", type: 1, hint: "字尾為「つ」，ます形為「勝ちます」(い段音)，屬於第一類動詞。" },
+            { level: "N4", kanji: "祈る", kana: "いのる", masu: "祈ります", meaning: "祈禱、祝願", type: 1, hint: "「る」前面是「の」(お段)，ます形為「祈ります」，屬於第一類動詞。" },
+            { level: "N4", kanji: "怒る", kana: "おこる", masu: "怒ります", meaning: "生氣", type: 1, hint: "「る」前面是「こ」(お段)，ます形為「怒ります」，屬於第一類動詞。" },
+            { level: "N4", kanji: "飾る", kana: "かざる", masu: "飾ります", meaning: "裝飾", type: 1, hint: "「る」前面是「ざ」(あ段)，ます形為「飾ります」，屬於第一類動詞。" },
+            { level: "N4", kanji: "触る", kana: "さわる", masu: "触ります", meaning: "觸摸", type: 1, hint: "「る」前面是「わ」(あ段)，ます形為「触ります」，屬於第一類動詞。" },
+            { level: "N4", kanji: "滑る", kana: "すべる", masu: "滑ります", meaning: "滑倒、溜冰", type: 1, hint: "⚠️ N4必考陷阱題！雖然字尾是「える」，但它是第一類動詞，ます形為「滑ります」。" },
+            { level: "N4", kanji: "参る", kana: "まいる", masu: "参ります", meaning: "去、來(謙讓語)", type: 1, hint: "⚠️ N4必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「参ります」。" },
+            { level: "N4", kanji: "蹴る", kana: "ける", masu: "蹴ります", meaning: "踢", type: 1, hint: "⚠️ N4必考陷阱題！雖然字尾是「える」，但它是第一類動詞，ます形為「蹴ります」。" },
+            // 第二類
+            { level: "N4", kanji: "集める", kana: "あつめる", masu: "集めます", meaning: "收集", type: 2, hint: "字尾為「える」段音，ます形為「集めます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "調べる", kana: "しらべる", masu: "調べます", meaning: "調查、查閱", type: 2, hint: "字尾為「える」段音，ます形為「調べます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "比べる", kana: "くらべる", masu: "比べます", meaning: "比較", type: 2, hint: "字尾為「える」段音，ます形為「比べます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "育てる", kana: "そだてる", masu: "育てます", meaning: "養育、培育", type: 2, hint: "字尾為「える」段音，ます形為「育てます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "建てる", kana: "たてる", masu: "建てます", meaning: "建造", type: 2, hint: "字尾為「える」段音，ます形為「建てます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "届ける", kana: "とどける", masu: "届けます", meaning: "送到、遞交", type: 2, hint: "字尾為「える」段音，ます形為「届けます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "片付ける", kana: "かたづける", masu: "片付けます", meaning: "整理、收拾", type: 2, hint: "字尾為「える」段音，ます形為「片付けます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "続ける", kana: "つづける", masu: "続けます", meaning: "繼續", type: 2, hint: "字尾為「える」段音，ます形為「続けます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "負ける", kana: "まける", masu: "負けます", meaning: "輸、敗北", type: 2, hint: "字尾為「える」段音，ます形為「負けます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "逃げる", kana: "にげる", masu: "逃げます", meaning: "逃跑", type: 2, hint: "字尾為「える」段音，ます形為「逃げます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "投げる", kana: "なげる", masu: "投げます", meaning: "投擲、丟", type: 2, hint: "字尾為「える」段音，ます形為「投げます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "落ちる", kana: "おちる", masu: "落ちます", meaning: "落下、掉落", type: 2, hint: "⚠️ N4必記上一段！字尾「ちる」為い段音，ます形為「落ちます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "足りる", kana: "たりる", masu: "足ります", meaning: "足夠", type: 2, hint: "⚠️ N4必記上一段！字尾「りる」為い段音，ます形為「足ります」，屬於第二類動詞。" },
+            { level: "N4", kanji: "過ぎる", kana: "すぎる", masu: "過ぎます", meaning: "超過、經過", type: 2, hint: "⚠️ N4必記上一段！字尾「ぎる」為い段音，ます形為「過ぎます」，屬於第二類動詞。" },
+            { level: "N4", kanji: "生きる", kana: "いきる", masu: "生きます", meaning: "活著、生存", type: 2, hint: "⚠️ N4必記上一段！字尾「きる」為い段音，ます形為「生きます」，屬於第二類動詞。" },
+            // 第三類
+            { level: "N4", kanji: "案内する", kana: "あんないする", masu: "案内します", meaning: "帶路、導覽", type: 3, hint: "動作性名詞「案内」＋「する」，屬於第三類動詞。" },
+            { level: "N4", kanji: "説明する", kana: "せつめいする", masu: "説明します", meaning: "說明", type: 3, hint: "動作性名詞「説明」＋「する」，屬於第三類動詞。" },
+            { level: "N4", kanji: "準備する", kana: "じゅんびする", masu: "準備します", meaning: "準備", type: 3, hint: "動作性名詞「準備」＋「する」，屬於第三類動詞。" },
+            { level: "N4", kanji: "予約する", kana: "よやくする", masu: "予約します", meaning: "預約", type: 3, hint: "動作性名詞「予約」＋「する」，屬於第三類動詞。" },
+            { level: "N4", kanji: "失敗する", kana: "しっぱいする", masu: "失敗します", meaning: "失敗", type: 3, hint: "動作性名詞「失敗」＋「する」，屬於第三類動詞。" },
+            { level: "N4", kanji: "安心する", kana: "あんしんする", masu: "安心します", meaning: "放心", type: 3, hint: "動作性名詞「安心」＋「する」，屬於第三類動詞。" },
+
+            // ================= N3 動詞 =================
+            // 第一類
+            { level: "N3", kanji: "疑う", kana: "うたがう", masu: "疑います", meaning: "懷疑", type: 1, hint: "字尾為「う」，ます形為「疑います」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "奪う", kana: "うばう", masu: "奪います", meaning: "搶奪", type: 1, hint: "字尾為「う」，ます形為「奪います」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "雇う", kana: "やとう", masu: "雇います", meaning: "雇用", type: 1, hint: "字尾為「う」，ます形為「雇います」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "迷う", kana: "まよう", masu: "迷います", meaning: "迷路、猶豫", type: 1, hint: "字尾為「う」，ます形為「迷います」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "許す", kana: "ゆるす", masu: "許します", meaning: "原諒、允許", type: 1, hint: "字尾為「す」，ます形為「許します」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "隠す", kana: "かくす", masu: "隠します", meaning: "隱藏", type: 1, hint: "字尾為「す」，ます形為「隠します」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "倒す", kana: "たおす", masu: "倒します", meaning: "推倒、打倒", type: 1, hint: "字尾為「す」，ます形為「倒します」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "気づく", kana: "きづく", masu: "気づきます", meaning: "察覺、注意到", type: 1, hint: "字尾為「く」，ます形為「気づきます」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "防ぐ", kana: "ふせぐ", masu: "防ぎます", meaning: "防範、阻止", type: 1, hint: "字尾為「ぐ」，ます形為「防ぎます」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "結ぶ", kana: "むすぶ", masu: "結びます", meaning: "綁、締結", type: 1, hint: "字尾為「ぶ」，ます形為「結びます」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "望む", kana: "のぞむ", masu: "望みます", meaning: "期望、盼望", type: 1, hint: "字尾為「む」，ます形為「望みます」(い段音)，屬於第一類動詞。" },
+            { level: "N3", kanji: "余る", kana: "あまる", masu: "余ります", meaning: "剩餘", type: 1, hint: "「る」前面是「ま」(あ段)，ます形為「余ります」，屬於第一類動詞。" },
+            { level: "N3", kanji: "断る", kana: "ことわる", masu: "断ります", meaning: "拒絕", type: 1, hint: "「る」前面是「わ」(あ段)，ます形為「断ります」，屬於第一類動詞。" },
+            { level: "N3", kanji: "限る", kana: "かぎる", masu: "限ります", meaning: "限定、限於", type: 1, hint: "⚠️ N3必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「限ります」。" },
+            { level: "N3", kanji: "握る", kana: "にぎる", masu: "握ります", meaning: "握住", type: 1, hint: "⚠️ N3必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「握ります」。" },
+            { level: "N3", kanji: "焦る", kana: "あせる", masu: "焦ります", meaning: "焦急、著急", type: 1, hint: "⚠️ N3必考陷阱題！雖然字尾是「える」，但它是第一類動詞，ます形為「焦ります」。" },
+            { level: "N3", kanji: "しゃべる", kana: "しゃべる", masu: "しゃべります", meaning: "聊天、說話", type: 1, hint: "⚠️ N3必考陷阱題！雖然字尾是「える」，但它是第一類動詞，ます形為「しゃべります」。" },
+            // 第二類
+            { level: "N3", kanji: "諦める", kana: "あきらめる", masu: "諦めます", meaning: "放棄", type: 2, hint: "字尾為「える」段音，ます形為「諦めます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "認める", kana: "みとめる", masu: "認めます", meaning: "承認、認可", type: 2, hint: "字尾為「える」段音，ます形為「認めます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "求める", kana: "もとめる", masu: "求めます", meaning: "要求、追求", type: 2, hint: "字尾為「える」段音，ます形為「求めます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "支える", kana: "ささえる", masu: "支えます", meaning: "支撐、支持", type: 2, hint: "字尾為「える」段音，ます形為「支えます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "抱える", kana: "かかえる", masu: "抱えます", meaning: "抱著、背負(問題)", type: 2, hint: "字尾為「える」段音，ます形為「抱えます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "越える", kana: "こえる", masu: "越えます", meaning: "跨越、超過", type: 2, hint: "字尾為「える」段音，ます形為「越えます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "責める", kana: "せめる", masu: "責めます", meaning: "責備", type: 2, hint: "字尾為「える」段音，ます形為「責めます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "信じる", kana: "しんじる", masu: "信じます", meaning: "相信", type: 2, hint: "「漢字＋じる」變來的動詞（上一段），ます形為「信じます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "感じる", kana: "かんじる", masu: "感じます", meaning: "感覺、感受", type: 2, hint: "「漢字＋じる」變來的動詞（上一段），ます形為「感じます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "閉じる", kana: "とじる", masu: "閉じます", meaning: "閉上(眼/書)", type: 2, hint: "⚠️ N3必記上一段！字尾「じる」為い段音，ます形為「閉じます」，屬於第二類動詞。" },
+            { level: "N3", kanji: "老いる", kana: "おいる", masu: "老います", meaning: "衰老", type: 2, hint: "⚠️ N3必記上一段！字尾「いる」為い段音，ます形為「老います」，屬於第二類動詞。" },
+            // 第三類
+            { level: "N3", kanji: "解決する", kana: "かいけつする", masu: "解決します", meaning: "解決", type: 3, hint: "動作性名詞「解決」＋「する」，屬於第三類動詞。" },
+            { level: "N3", kanji: "判断する", kana: "はんだんする", masu: "判断します", meaning: "判斷", type: 3, hint: "動作性名詞「判断」＋「する」，屬於第三類動詞。" },
+            { level: "N3", kanji: "我慢する", kana: "がまんする", masu: "我慢します", meaning: "忍耐", type: 3, hint: "動作性名詞「我慢」＋「する」，屬於第三類動詞。" },
+            { level: "N3", kanji: "賛成する", kana: "さんせいする", masu: "賛成します", meaning: "贊成", type: 3, hint: "動作性名詞「賛成」＋「する」，屬於第三類動詞。" },
+            { level: "N3", kanji: "感謝する", kana: "かんしゃする", masu: "感謝します", meaning: "感謝", type: 3, hint: "動作性名詞「感謝」＋「する」，屬於第三類動詞。" },
+
+            // ================= N2 動詞 =================
+            // 第一類
+            { level: "N2", kanji: "補う", kana: "おぎなう", masu: "補います", meaning: "彌補、補充", type: 1, hint: "字尾為「う」，ます形為「補います」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "担う", kana: "になう", masu: "担います", meaning: "肩負、承擔", type: 1, hint: "字尾為「う」，ます形為「担います」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "逆らう", kana: "さからう", masu: "逆らいます", meaning: "違背、反抗", type: 1, hint: "字尾為「う」，ます形為「逆らいます」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "促す", kana: "うながす", masu: "促します", meaning: "促使、催促", type: 1, hint: "字尾為「す」，ます形為「促します」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "及ぼす", kana: "およぼす", masu: "及ぼします", meaning: "波及、產生(影響)", type: 1, hint: "字尾為「す」，ます形為「及ぼします」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "満たす", kana: "みたす", masu: "満たします", meaning: "滿足、充滿", type: 1, hint: "字尾為「す」，ます形為「満たします」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "省く", kana: "はぶく", masu: "省きます", meaning: "省略、節省", type: 1, hint: "字尾為「く」，ます形為「省きます」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "傾く", kana: "かたむく", masu: "傾きます", meaning: "傾斜、傾向", type: 1, hint: "字尾為「く」，ます形為「傾きます」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "稼ぐ", kana: "かせぐ", masu: "稼ぎます", meaning: "賺錢", type: 1, hint: "字尾為「ぐ」，ます形為「稼ぎます」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "保ち", kana: "たもつ", masu: "保ちます", meaning: "保持、維持", type: 1, hint: "字尾為「つ」，ます形為「保ちます」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "含む", kana: "ふくむ", masu: "含みます", meaning: "包含", type: 1, hint: "字尾為「む」，ます形為「含みます」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "絡む", kana: "からむ", masu: "絡みます", meaning: "纏繞、牽涉", type: 1, hint: "字尾為「む」，ます形為「絡みます」(い段音)，屬於第一類動詞。" },
+            { level: "N2", kanji: "陥る", kana: "おちいる", masu: "陥ります", meaning: "陷入", type: 1, hint: "⚠️ N2必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「陥ります」。" },
+            { level: "N2", kanji: "遮る", kana: "さえぎる", masu: "遮ります", meaning: "遮擋、打斷", type: 1, hint: "⚠️ N2必考陷阱題！雖然字尾是「いる」，但它是第一類動詞，ます形為「遮ります」。" },
+            { level: "N2", kanji: "茂る", kana: "しげる", masu: "茂ります", meaning: "茂盛", type: 1, hint: "⚠️ N2必考陷阱題！雖然字尾是「える」，但它是第一類動詞，ます形為「茂ります」。" },
+            { level: "N2", kanji: "嘲る", kana: "あざける", masu: "嘲ります", meaning: "嘲笑", type: 1, hint: "⚠️ N2必考陷阱題！雖然字尾是「える」，但它是第一類動詞，ます形為「嘲ります」。" },
+            // 第二類
+            { level: "N2", kanji: "蓄える", kana: "たくわえる", masu: "蓄えます", meaning: "儲蓄、積蓄", type: 2, hint: "字尾為「える」段音，ます形為「蓄えます」，屬於第二類動詞。" },
+            { level: "N2", kanji: "改める", kana: "あらためる", masu: "改めます", meaning: "修改、改善", type: 2, hint: "字尾為「える」段音，ます形為「改めます」，屬於第二類動詞。" },
+            { level: "N2", kanji: "備える", kana: "そなえる", masu: "備えます", meaning: "具備、防備", type: 2, hint: "字尾為「える」段音，ます形為「備えます」，屬於第二類動詞。" },
+            { level: "N2", kanji: "捉える", kana: "とらえる", masu: "捉えます", meaning: "捕捉、掌握", type: 2, hint: "字尾為「える」段音，ます形為「捉えます」，屬於第二類動詞。" },
+            { level: "N2", kanji: "妨げる", kana: "さまたげる", masu: "妨げます", meaning: "妨礙、阻礙", type: 2, hint: "字尾為「える」段音，ます形為「妨げます」，屬於第二類動詞。" },
+            { level: "N2", kanji: "衰える", kana: "おとろえる", masu: "衰えます", meaning: "衰弱、衰退", type: 2, hint: "字尾為「える」段音，ます形為「衰えます」，屬於第二類動詞。" },
+            { level: "N2", kanji: "応じる", kana: "おうじる", masu: "応じます", meaning: "響應、符合", type: 2, hint: "「漢字＋じる」變來的動詞（上一段），ます形為「応じます」，屬於第二類動詞。" },
+            { level: "N2", kanji: "禁じる", kana: "きんじる", masu: "禁じます", meaning: "禁止", type: 2, hint: "「漢字＋じる」變來的動詞（上一段），ます形為「禁じます」，屬於第二類動詞。" },
+            { level: "N2", kanji: "率いる", kana: "ひきいる", masu: "率います", meaning: "率領、帶領", type: 2, hint: "⚠️ N2必記上一段！字尾「いる」為い段音，ます形為「率います」，屬於第二類動詞。" },
+            { level: "N2", kanji: "強いる", kana: "しいる", masu: "強います", meaning: "強迫、勉強", type: 2, hint: "⚠️ N2必記上一段！字尾「いる」為い段音，ます形為「強います」，屬於第二類動詞。" },
+            // 第三類
+            { level: "N2", kanji: "把握する", kana: "はあくする", masu: "把握します", meaning: "把握、掌握", type: 3, hint: "動作性名詞「把握」＋「する」，屬於第三類動詞。" },
+            { level: "N2", kanji: "維持する", kana: "いじする", masu: "維持します", meaning: "維持", type: 3, hint: "動作性名詞「維持」＋「する」，屬於第三類動詞。" },
+            { level: "N2", kanji: "普及する", kana: "ふきゅうする", masu: "普及します", meaning: "普及", type: 3, hint: "動作性名詞「普及」＋「する」，屬於第三類動詞。" },
+            { level: "N2", kanji: "発揮する", kana: "はっきする", masu: "発揮します", meaning: "發揮", type: 3, hint: "動作性名詞「発揮」＋「する」，屬於第三類動詞。" },
+            { level: "N2", kanji: "妥協する", kana: "だきょうする", masu: "妥協します", meaning: "妥協", type: 3, hint: "動作性名詞「妥協」＋「する」，屬於第三類動詞。" }
+        ];
+
+        // ==========================================
+        // 1B. JLPT N5 ~ N2 單字與文法題庫
+        // ==========================================
+        const ALL_VOCAB = [
+            // N5 單字
+            { level: "N5", kanji: "駅", kana: "えき", meaning: "車站", speakText: "えき", hint: "搭乘電車或新幹線時常會聽到的地點名詞。" },
+            { level: "N5", kanji: "時計", kana: "とけい", meaning: "手錶、時鐘", speakText: "とけい", hint: "用來查看時間的物品。" },
+            { level: "N5", kanji: "傘", kana: "かさ", meaning: "雨傘", speakText: "かさ", hint: "下雨天出門時會帶的用具。" },
+            { level: "N5", kanji: "新聞", kana: "しんぶん", meaning: "報紙", speakText: "しんぶん", hint: "每天早上刊登新聞消息的紙本媒體。" },
+            { level: "N5", kanji: "先生", kana: "せんせい", meaning: "老師", speakText: "せんせい", hint: "在學校教導學生或對醫師、專業人士的尊稱。" },
+            { level: "N5", kanji: "果物", kana: "くだもの", meaning: "水果", speakText: "くだもの", hint: "蘋果、香蕉、橘子等甜美食物的統稱。" },
+            { level: "N5", kanji: "部屋", kana: "へや", meaning: "房間", speakText: "へや", hint: "建築物中隔出來的室內空間。" },
+            { level: "N5", kanji: "天気", kana: "てんき", meaning: "天氣", speakText: "てんき", hint: "晴天、雨天、陰天等氣象狀況。" },
+            { level: "N5", kanji: "鞄", kana: "かばん", meaning: "包包、書包", speakText: "かばん", hint: "裝書本、電腦或隨身物品的袋子。" },
+            { level: "N5", kanji: "銀行", kana: "ぎんこう", meaning: "銀行", speakText: "ぎんこう", hint: "辦理存款、提款與匯款的金融機構。" },
+            // N4 單字
+            { level: "N4", kanji: "経験", kana: "けいけん", meaning: "經驗", speakText: "けいけん", hint: "親身經歷過的事情或累積的閱歷。" },
+            { level: "N4", kanji: "習慣", kana: "しゅうかん", meaning: "習慣", speakText: "しゅうかん", hint: "每天或長期反覆進行的行為模式。" },
+            { level: "N4", kanji: "都合", kana: "つごう", meaning: "方便與否、情況", speakText: "つごう", hint: "約時間或安排行程時常問「どうですか」（方不方便）。" },
+            { level: "N4", kanji: "理由", kana: "りゆう", meaning: "理由、原因", speakText: "りゆう", hint: "事情發生的根據或解釋。" },
+            { level: "N4", kanji: "挨拶", kana: "あいさつ", meaning: "問候、打招呼", speakText: "あいさつ", hint: "見面說「おはよう」或離別說「さようなら」的行為。" },
+            { level: "N4", kanji: "番組", kana: "ばんぐみ", meaning: "節目(廣播/電視)", speakText: "ばんぐみ", hint: "電視台或廣播電台播出的單元內容。" },
+            { level: "N4", kanji: "親切", kana: "しんせつ", meaning: "親切、熱心", speakText: "しんせつ", hint: "願意主動幫助他人、態度溫和友善。" },
+            { level: "N4", kanji: "丁寧", kana: "ていねい", meaning: "仔細、有禮貌", speakText: "ていねい", hint: "做事認真不馬虎，或說話恭敬有禮。" },
+            { level: "N4", kanji: "故障", kana: "こしょう", meaning: "故障、損壞", speakText: "こしょう", hint: "機器、電器或交通工具突然無法正常運作。" },
+            { level: "N4", kanji: "約束", kana: "やくそく", meaning: "約定、承諾", speakText: "やくそく", hint: "和他人約好時間、地點或做某件事。" },
+            // N3 單字
+            { level: "N3", kanji: "印象", kana: "いんしょう", meaning: "印象", speakText: "いんしょう", hint: "接觸人或事物後留在心中的感受。" },
+            { level: "N3", kanji: "雰囲気", kana: "ふんいき", meaning: "氣氛、氛圍", speakText: "ふんいき", hint: "某個場所或場合給人的整體感覺。" },
+            { level: "N3", kanji: "努力", kana: "どりょく", meaning: "努力", speakText: "どりょく", hint: "為了達成目標而付出心力與時間。" },
+            { level: "N3", kanji: "影響", kana: "えいきょう", meaning: "影響", speakText: "えいきょう", hint: "某件事物對其他事物造成的變化或作用。" },
+            { level: "N3", kanji: "態度", kana: "たいど", meaning: "態度", speakText: "たいど", hint: "面對他人或事情時表現出來的舉止與心情。" },
+            { level: "N3", kanji: "貴重", kana: "きちょう", meaning: "寶貴、珍貴", speakText: "きちょう", hint: "數量稀少或具有極高價值、不易獲得。" },
+            { level: "N3", kanji: "我慢", kana: "がまん", meaning: "忍耐、克制", speakText: "がまん", hint: "忍住痛苦、不滿或慾望。" },
+            { level: "N3", kanji: "誤解", kana: "ごかい", meaning: "誤解", speakText: "ごかい", hint: "沒有正確理解對方的意思而產生偏差。" },
+            { level: "N3", kanji: "出席", kana: "しゅっせき", meaning: "出席、到場", speakText: "しゅっせき", hint: "參加會議、典禮或課程。" },
+            { level: "N3", kanji: "適当", kana: "てきとう", meaning: "適當、合適", speakText: "てきとう", hint: "程度、分量或時機恰到好處。" },
+            // N2 單字
+            { level: "N2", kanji: "把握", kana: "はあく", meaning: "掌握、了解全貌", speakText: "はあく", hint: "清楚掌握狀況、數據或整體情況。" },
+            { level: "N2", kanji: "徹底", kana: "てってい", meaning: "徹底、貫徹", speakText: "てってい", hint: "做到底、毫不含糊地執行。" },
+            { level: "N2", kanji: "妥協", kana: "だきょう", meaning: "妥協", speakText: "だきょう", hint: "雙方各退一步以求達成共識。" },
+            { level: "N2", kanji: "深刻", kana: "しんこく", meaning: "深刻、嚴重", speakText: "しんこく", hint: "問題或事態非常嚴峻，影響深遠。" },
+            { level: "N2", kanji: "柔軟", kana: "じゅうなん", meaning: "柔軟、有彈性", speakText: "じゅうなん", hint: "不死板，能依情況靈活調整。" },
+            { level: "N2", kanji: "促進", kana: "そくしん", meaning: "促進、推動", speakText: "そくしん", hint: "加快進度或推動發展。" },
+            { level: "N2", kanji: "曖昧", kana: "あいまい", meaning: "曖昧、含糊不清", speakText: "あいまい", hint: "意思或態度不明確、模稜兩可。" },
+            { level: "N2", kanji: "弊害", kana: "へいがい", meaning: "弊害、不良影響", speakText: "へいがい", hint: "長期累積下來造成的壞處或負面影響。" },
+            { level: "N2", kanji: "不可欠", kana: "ふかけつ", meaning: "不可或缺", speakText: "ふかけつ", hint: "絕對不能缺少的必要條件或要素。" },
+            { level: "N2", kanji: "誇張", kana: "こちょう", meaning: "誇張", speakText: "こちょう", hint: "把實際情況說得比原本更大或更嚴重。" }
+        ];
+
+        const ALL_GRAMMAR = [
+            // N5 文法
+            { level: "N5", question: "毎日、電車（　）会社へ行きます。", speakText: "まいにち、でんしゃでかいしゃへいきます。", meaning: "每天搭電車去公司。", options: ["で", "に", "を"], correctIndex: 0, hint: "表示搭乘的「交通工具」或「手段」時，助詞使用「で」。" },
+            { level: "N5", question: "机の上（　）猫がいます。", speakText: "つくえのうえにねこがいます。", meaning: "桌子上面有貓。", options: ["に", "で", "へ"], correctIndex: 0, hint: "表示存在地點（いる／ある）時，地點後面使用助詞「に」。" },
+            { level: "N5", question: "日曜日、友達（　）映画を見ました。", speakText: "にちようび、ともだちとえいがをみました。", meaning: "星期天和朋友一起看了電影。", options: ["と", "が", "も"], correctIndex: 0, hint: "表示「和某人一起」做某個動作時，使用助詞「と」。" },
+            { level: "N5", question: "このりんごは（　）ですか。", speakText: "このりんごはいくらですか。", meaning: "這顆蘋果多少錢？", options: ["いくら", "いくつ", "いつ"], correctIndex: 0, hint: "詢問「價錢、金額」時使用「いくら」。" },
+            { level: "N5", question: "図書館で本を（　）はいけません。", speakText: "としょかんでほんをよんではいけません。", meaning: "在圖書館不可以大聲讀書。", options: ["読んで", "読む", "読んだ"], correctIndex: 0, hint: "「〜てはいけません」表示「不可以……、禁止……」。" },
+            // N4 文法
+            { level: "N4", question: "雨が降り（　）、試合は中止になりました。", speakText: "あめがふりそうなので、しあいはちゅうしになりました。", meaning: "好像快下雨了，所以比賽取消了。", options: ["そうなので", "ように", "ために"], correctIndex: 0, hint: "「動詞ます形去掉ます＋そう」表示「看起來快要……、似乎要……」。" },
+            { level: "N4", question: "日本語が話せる（　）、毎日練習しています。", speakText: "にほんごがはなせるように、まいにちれんしゅうしています。", meaning: "為了能夠說日語，每天都在練習。", options: ["ように", "ために", "ことに"], correctIndex: 0, hint: "前面接「可能形、無意志動詞或狀態」表示目的時，使用「〜ように」。" },
+            { level: "N4", question: "田中さんはもう帰って（　）と思います。", speakText: "たなかさんはもうかえってしまったとおもいます。", meaning: "我想田中先生已經回去了。", options: ["しまった", "おいた", "みた"], correctIndex: 0, hint: "「〜てしまう」可表示動作徹底完成，或帶有遺憾、可惜的語氣。" },
+            { level: "N4", question: "窓が（　）ありますね。", speakText: "まどがあいてありますね。", meaning: "窗戶開著呢。", options: ["あけて", "あいて", "あける"], correctIndex: 1, hint: "「自動詞て形＋ある」表示人為動作完成後所殘留的狀態（窗戶開著）。" },
+            { level: "N4", question: "薬を飲んだ（　）、熱が下がりません。", speakText: "くすりをのんだのに、ねつがさがりません。", meaning: "明明吃了藥，卻還是沒退燒。", options: ["のに", "ので", "ながら"], correctIndex: 0, hint: "「〜のに」表示與前項預期相反的結果，帶有「明明……卻……」的語氣。" },
+            // N3 文法
+            { level: "N3", question: "説明を聞いた（　）、よく分かりませんでした。", speakText: "せつめいをきいたにもかかわらず、よくわかりませんでした。", meaning: "儘管聽了說明，還是不太懂。", options: ["にもかかわらず", " consequently", "おかげで"], correctIndex: 0, hint: "「〜にもかかわらず」是較正式的逆接表現，意思是「儘管……卻……」。" },
+            { level: "N3", question: "失敗してばかり（　）、反省しなければなりません。", speakText: "しっぱいしてばかりいないで、はんせいしなければなりません。", meaning: "不能老是一直失敗，必須反省才行。", options: ["いないで", "なくて", "ずに"], correctIndex: 0, hint: "「〜てばかりいないで」意思是「不要光只……而不……」。" },
+            { level: "N3", question: "子供の声（　）、賑やかですね。", speakText: "こどものこえがして、にぎやかですね。", meaning: "傳來小孩子的聲音，好熱鬧呢。", options: ["がして", "を言って", "になって"], correctIndex: 0, hint: "聽覺、嗅覺等感官感覺到聲音或味道時，常用「〜がする」。" },
+            { level: "N3", question: "努力した（　）、合格できた。", speakText: "どりょくしたかいがあって、ごうかくできた。", meaning: "努力有了回報，順利合格了。", options: ["かいがあって", "せいで", "ところだ"], correctIndex: 0, hint: "「〜かいがあって」表示「有……的價值／努力有了回報」。" },
+            { level: "N3", question: "彼（　）そんなことを言うはずがない。", speakText: "かれにかぎってそんなことをいうはずがない。", meaning: "絕不可能是他會說出那種話。", options: ["にかぎって", "にとって", "について"], correctIndex: 0, hint: "「〜にかぎって」表示「偏偏是……（不會那樣）」。" },
+            // N2 文法
+            { level: "N2", question: "彼の話は（　）に値する。", speakText: "かれのはなしはきくにあたいする。", meaning: "他的話值得傾聽。", options: ["聞く", "聞いて", "聞いた"], correctIndex: 0, hint: "「〜に値する」接在動詞辭書形後，表示「值得……、有……的價值」。" },
+            { level: "N2", question: "忙しさを理由（　）、連絡を怠ってはならない。", speakText: "いそがしさをりゆうに、れんらくをおこたってはならない。", meaning: "不能以忙碌為藉口而疏忽聯絡。", options: ["に", "を", "へ"], correctIndex: 0, hint: "「〜を理由に」表示「以……為理由／藉口」。" },
+            { level: "N2", question: "この件に関しては、私（　）異議はありません。", speakText: "このけんにかんしては、わたしとしてもいぎはありません。", meaning: "關於這件事，就我來說也沒有異議。", options: ["としても", "どころか", "にかけて"], correctIndex: 0, hint: "「〜としても」表示「站在……的立場也……／就……而言」。" },
+            { level: "N2", question: "寝る間（　）惜しんで勉強した。", speakText: "ねるまもおしんでべんきょうした。", meaning: "連睡覺的時間都捨不得浪費地用功念書。", options: ["も", "だけ", "しか"], correctIndex: 0, hint: "「〜も惜しんで」表示「連……都覺得可惜而不顧」。" },
+            { level: "N2", question: "試験が終わった（　）、ほっとした。", speakText: "しけんがおわったとたん、ほっとした。", meaning: "考試結束的那一瞬間，鬆了一口氣。", options: ["とたん", "たびに", "うちに"], correctIndex: 0, hint: "「〜とたん（に）」表示前項動作剛完成，後項隨即發生，多用於意外或瞬間反應。" }
+        ];
+
+        const TYPE_NAMES = {
+            1: "第一類動詞（五段）",
+            2: "第二類動詞（上下一段）",
+            3: "第三類動詞（不規則）"
+        };
+
+        const CATEGORY_LABELS = {
+            vocab: "單字",
+            verb: "動詞",
+            grammar: "文法"
+        };
+
+        // ==========================================
+        // 2. 遊戲狀態變數
+        // ==========================================
+        let selectedCategory = 'verb';
+        let selectedLevel = 'N5';
+        let currentQuestions = [];
+        let currentIndex = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let wrongWordsList = [];
+        let isAnswering = false;
+        let activeAudio = null;
+
+        /**
+         * 取得指定類別與級數的題庫清單
+         */
+        function getItemsByCategoryAndLevel(category, level) {
+            let source = ALL_VERBS;
+            if (category === 'vocab') source = ALL_VOCAB;
+            if (category === 'grammar') source = ALL_GRAMMAR;
+
+            if (level === 'ALL') return source;
+            return source.filter(v => v.level === level);
+        }
+
+        /**
+         * 切換學習類別 (單字 / 動詞 / 文法)
+         */
+        function selectCategory(category) {
+            selectedCategory = category;
+
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-500', 'bg-indigo-500', 'text-white', 'shadow-sm');
+                btn.classList.add('border-slate-200', 'bg-white', 'text-slate-600');
+            });
+            const activeBtn = document.getElementById(`cat-btn-${category}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-slate-200', 'bg-white', 'text-slate-600');
+                activeBtn.classList.add('border-indigo-500', 'bg-indigo-500', 'text-white', 'shadow-sm');
+            }
+
+            // 依類別更新首頁小抄提示
+            const cheatSheet = document.getElementById('cheat-sheet');
+            if (cheatSheet) {
+                if (category === 'verb') {
+                    cheatSheet.innerHTML = `
+                        <div class="font-bold text-amber-800 flex items-center gap-1.5 mb-1">
+                            <i class="fa-solid fa-lightbulb text-amber-500"></i> 快速分類口訣（以「ます形」判斷）：
+                        </div>
+                        <p><span class="inline-block w-16 font-bold text-blue-600">第一類：</span>「ます」前面是 <span class="font-bold underline">い段音</span>（例：書<span class="text-rose-500 font-bold">き</span>ます）</p>
+                        <p><span class="inline-block w-16 font-bold text-emerald-600">第二類：</span>「ます」前面是 <span class="font-bold underline">え段音</span> + 少數い段特例（例：食<span class="text-rose-500 font-bold">べ</span>ます、見ます）</p>
+                        <p><span class="inline-block w-16 font-bold text-purple-600">第三類：</span>只有 <span class="font-bold underline">来ます（きます）</span> 與 <span class="font-bold underline">します</span>（含動作性名詞+します）</p>
+                    `;
+                } else if (category === 'vocab') {
+                    cheatSheet.innerHTML = `
+                        <div class="font-bold text-amber-800 flex items-center gap-1.5 mb-1">
+                            <i class="fa-solid fa-lightbulb text-amber-500"></i> 單字挑戰小提醒：
+                        </div>
+                        <p>系統會播放日語單字發音並顯示漢字與假名，請選出正確的中文意思。遇到卡關時可點擊「<strong>提示</strong>」查看記憶線索！</p>
+                    `;
+                } else {
+                    cheatSheet.innerHTML = `
+                        <div class="font-bold text-amber-800 flex items-center gap-1.5 mb-1">
+                            <i class="fa-solid fa-lightbulb text-amber-500"></i> 文法挑戰小提醒：
+                        </div>
+                        <p>根據句子上下文與接續規則，選出最適合填入空格（　）的日語助詞、句型或表現，答錯或按提示皆會顯示文法解析！</p>
+                    `;
+                }
+            }
+
+            updatePoolStats();
+        }
+
+        /**
+         * 切換級數選單按鈕狀態與題庫統計
+         */
+        function selectLevel(level) {
+            selectedLevel = level;
+            
+            // 更新按鈕樣式
+            document.querySelectorAll('.lvl-btn').forEach(btn => {
+                btn.classList.remove('border-rose-500', 'bg-rose-500', 'text-white', 'shadow-sm');
+                btn.classList.add('border-slate-200', 'bg-white', 'text-slate-600');
+            });
+            const activeBtn = document.getElementById(`lvl-btn-${level}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('border-slate-200', 'bg-white', 'text-slate-600');
+                activeBtn.classList.add('border-rose-500', 'bg-rose-500', 'text-white', 'shadow-sm');
+            }
+
+            updatePoolStats();
+        }
+
+        /**
+         * 更新首頁底部目前選擇的類別、級數與題庫總數
+         */
+        function updatePoolStats() {
+            const catLabelEl = document.getElementById('selected-cat-label');
+            const labelEl = document.getElementById('selected-level-label');
+            const countEl = document.getElementById('total-vocab-count');
+            if (catLabelEl) catLabelEl.textContent = CATEGORY_LABELS[selectedCategory];
+            if (labelEl) labelEl.textContent = selectedLevel === 'ALL' ? 'N5～N2 綜合' : selectedLevel;
+            if (countEl) countEl.textContent = getItemsByCategoryAndLevel(selectedCategory, selectedLevel).length;
+        }
+
+        // 初始化顯示題庫總數
+        document.addEventListener('DOMContentLoaded', () => {
+            selectCategory('verb');
+            selectLevel('N5');
+        });
+
+        // ==========================================
+        // 3. 雙引擎日語發音功能 (Web Speech + 線上音訊備援)
+        // ==========================================
+        let pauseTimer = null;
+
+        function stopAllAudio() {
+            if (pauseTimer) {
+                clearTimeout(pauseTimer);
+                pauseTimer = null;
+            }
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+            if (activeAudio) {
+                activeAudio.pause();
+                activeAudio = null;
+            }
+            const audioBtn = document.getElementById('audio-btn');
+            if (audioBtn) audioBtn.classList.remove('speaking-ring');
+        }
+
+        function playFallbackTTS(text, audioBtn, onDone = null) {
+            try {
+                const encodedText = encodeURIComponent(text);
+                const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodedText}&tl=ja&client=tw-ob`;
+                const audio = new Audio(url);
+                activeAudio = audio;
+
+                audio.onplay = () => {
+                    if (audioBtn) audioBtn.classList.add('speaking-ring');
+                };
+                audio.onended = () => {
+                    activeAudio = null;
+                    if (onDone) {
+                        onDone();
+                    } else if (audioBtn) {
+                        audioBtn.classList.remove('speaking-ring');
+                    }
+                };
+                audio.onerror = () => {
+                    activeAudio = null;
+                    if (audioBtn) audioBtn.classList.remove('speaking-ring');
+                };
+
+                const playPromise = audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => {
+                        if (audioBtn) audioBtn.classList.remove('speaking-ring');
+                    });
+                }
+            } catch (e) {
+                if (audioBtn) audioBtn.classList.remove('speaking-ring');
+            }
+        }
+
+        function speakSingleSegment(segmentText, audioBtn, onDone = null) {
+            let speechStarted = false;
+
+            if ('speechSynthesis' in window) {
+                try {
+                    const utterance = new SpeechSynthesisUtterance(segmentText);
+                    utterance.lang = 'ja-JP';
+                    utterance.rate = 0.92;
+
+                    const voices = window.speechSynthesis.getVoices();
+                    const jaVoice = voices.find(v => v.lang.includes('ja'));
+                    if (jaVoice) utterance.voice = jaVoice;
+
+                    utterance.onstart = () => {
+                        speechStarted = true;
+                        if (audioBtn) audioBtn.classList.add('speaking-ring');
+                    };
+                    utterance.onend = () => {
+                        if (onDone) {
+                            onDone();
+                        } else if (audioBtn) {
+                            audioBtn.classList.remove('speaking-ring');
+                        }
+                    };
+                    utterance.onerror = () => {
+                        if (!speechStarted) {
+                            playFallbackTTS(segmentText, audioBtn, onDone);
+                        } else if (audioBtn) {
+                            audioBtn.classList.remove('speaking-ring');
+                        }
+                    };
+
+                    window.speechSynthesis.speak(utterance);
+
+                    setTimeout(() => {
+                        if (!speechStarted && !window.speechSynthesis.speaking) {
+                            window.speechSynthesis.cancel();
+                            playFallbackTTS(segmentText, audioBtn, onDone);
+                        }
+                    }, 350);
+                    return;
+                } catch (err) {
+                    // 發生例外時直接進入備援
+                }
+            }
+
+            playFallbackTTS(segmentText, audioBtn, onDone);
+        }
+
+        function speakSegmentsSequentially(segments, idx, audioBtn) {
+            if (idx >= segments.length) {
+                if (audioBtn) audioBtn.classList.remove('speaking-ring');
+                return;
+            }
+
+            speakSingleSegment(segments[idx], audioBtn, () => {
+                if (idx + 1 < segments.length) {
+                    if (audioBtn) audioBtn.classList.add('speaking-ring');
+                    pauseTimer = setTimeout(() => {
+                        pauseTimer = null;
+                        speakSegmentsSequentially(segments, idx + 1, audioBtn);
+                    }, 1000);
+                } else if (audioBtn) {
+                    audioBtn.classList.remove('speaking-ring');
+                }
+            });
+        }
+
+        function speakText(text) {
+            if (!text) return;
+            stopAllAudio();
+
+            const rawStr = String(text);
+            const blankPattern = /[（(]\s*[　\s…．]*\s*[）)]|[＿_]{2,}/g;
+            const hasBlank = blankPattern.test(rawStr);
+
+            let segments = [];
+            if (hasBlank) {
+                segments = rawStr
+                    .split(/[（(]\s*[　\s…．]*\s*[）)]|[＿_]{2,}/)
+                    .map(s => s.trim())
+                    .filter(Boolean);
+            } else {
+                const cleaned = rawStr.trim();
+                if (cleaned) segments = [cleaned];
+            }
+
+            if (segments.length === 0) return;
+
+            const audioBtn = document.getElementById('audio-btn');
+            speakSegmentsSequentially(segments, 0, audioBtn);
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+
+        // ==========================================
+        // 4. 遊戲流程與畫面渲染
+        // ==========================================
+
+        /**
+         * 隨機洗牌演算法 (Fisher-Yates)
+         */
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        /**
+         * 開始遊戲
+         * @param {number} count 題數 (10, 20, 30)
+         * @param {Array} customPool 指定題庫 (用於重考錯題)
+         */
+        function startGame(count, customPool = null) {
+            const pool = customPool ? customPool : getItemsByCategoryAndLevel(selectedCategory, selectedLevel);
+            const shuffled = shuffleArray(pool);
+            currentQuestions = shuffled.slice(0, Math.min(count, shuffled.length));
+
+            currentIndex = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            wrongWordsList = [];
+
+            // 更新遊戲畫面頂部的類別與級數徽章
+            document.getElementById('game-cat-badge').textContent = CATEGORY_LABELS[selectedCategory];
+            const badgeText = customPool ? '錯題複習' : (selectedLevel === 'ALL' ? '綜合挑戰' : selectedLevel);
+            document.getElementById('game-level-badge').textContent = badgeText;
+
+            // 切換畫面
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+
+            document.getElementById('total-q-num').textContent = currentQuestions.length;
+            updateScoreUI();
+            renderQuestion();
+        }
+
+        /**
+         * 自動比對漢字與假名，產生精準的 Ruby 注音標籤（送假名不重複標示）
+         * 例如：kanji="食べる", kana="たべる" -> "<ruby>食<rt>た</rt></ruby>べる"
+         */
+        function formatFuriganaHTML(kanji, kana, rtClass = "text-sm sm:text-base font-medium text-slate-500") {
+            if (!kanji || kanji === kana) {
+                return kanji;
+            }
+
+            // 比對從結尾開始相同的假名（送假名，如「べる」、「する」、「きます」）
+            let suffixLen = 0;
+            while (
+                suffixLen < kanji.length &&
+                suffixLen < kana.length &&
+                kanji[kanji.length - 1 - suffixLen] === kana[kana.length - 1 - suffixLen]
+            ) {
+                suffixLen++;
+            }
+
+            // 比對從開頭開始相同的假名（若有前綴假名）
+            let prefixLen = 0;
+            while (
+                prefixLen < (kanji.length - suffixLen) &&
+                prefixLen < (kana.length - suffixLen) &&
+                kanji[prefixLen] === kana[prefixLen]
+            ) {
+                prefixLen++;
+            }
+
+            const prefix = kanji.slice(0, prefixLen);
+            const kanjiCore = kanji.slice(prefixLen, kanji.length - suffixLen);
+            const kanaCore = kana.slice(prefixLen, kana.length - suffixLen);
+            const suffix = kanji.slice(kanji.length - suffixLen);
+
+            if (!kanjiCore) {
+                return kanji;
+            }
+
+            return `${prefix}<ruby>${kanjiCore}<rt class="${rtClass}">${kanaCore}</rt></ruby>${suffix}`;
+        }
+
+        /**
+         * 渲染當前題目（依單字 / 動詞 / 文法切換顯示與選項）
+         */
+        function renderQuestion() {
+            isAnswering = true;
+            const q = currentQuestions[currentIndex];
+
+            // 更新進度條、題號與單字級數標籤
+            document.getElementById('current-q-num').textContent = currentIndex + 1;
+            const progressPercent = ((currentIndex) / currentQuestions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+            document.getElementById('word-level-tag').textContent = q.level;
+
+            const displayEl = document.getElementById('word-display');
+            const meaningEl = document.getElementById('word-meaning');
+            const optionsGrid = document.getElementById('options-grid');
+
+            if (selectedCategory === 'verb') {
+                displayEl.className = "jp-font text-4xl sm:text-5xl font-black text-slate-800 tracking-wide mb-3 mt-2 group-hover:scale-105 transition-transform";
+                displayEl.innerHTML = formatFuriganaHTML(q.kanji, q.kana, "text-sm sm:text-base font-medium text-slate-500 select-none");
+                meaningEl.textContent = q.meaning;
+
+                optionsGrid.className = "grid grid-cols-1 sm:grid-cols-3 gap-3";
+                optionsGrid.innerHTML = `
+                    <button onclick="checkAnswer(1)" class="option-btn btn-3d bg-blue-500 hover:bg-blue-600 text-white py-3.5 px-4 rounded-2xl flex flex-col items-center justify-center cursor-pointer">
+                        <span class="text-lg font-black">第一類動詞</span>
+                        <span class="text-xs text-blue-100 mt-0.5">五段動詞 (I 類)</span>
+                    </button>
+                    <button onclick="checkAnswer(2)" class="option-btn btn-3d bg-emerald-500 hover:bg-emerald-600 text-white py-3.5 px-4 rounded-2xl flex flex-col items-center justify-center cursor-pointer">
+                        <span class="text-lg font-black">第二類動詞</span>
+                        <span class="text-xs text-emerald-100 mt-0.5">上下一段 (II 類)</span>
+                    </button>
+                    <button onclick="checkAnswer(3)" class="option-btn btn-3d bg-purple-500 hover:bg-purple-600 text-white py-3.5 px-4 rounded-2xl flex flex-col items-center justify-center cursor-pointer">
+                        <span class="text-lg font-black">第三類動詞</span>
+                        <span class="text-xs text-purple-100 mt-0.5">カ變 / サ變 (III 類)</span>
+                    </button>
+                `;
+            } else if (selectedCategory === 'vocab') {
+                displayEl.className = "jp-font text-4xl sm:text-5xl font-black text-slate-800 tracking-wide mb-3 mt-2 group-hover:scale-105 transition-transform";
+                displayEl.innerHTML = formatFuriganaHTML(q.kanji, q.kana, "text-sm sm:text-base font-medium text-slate-500 select-none");
+                meaningEl.textContent = "請選擇正確的中文意思";
+
+                // 產生 1 正解 + 2 干擾選項
+                const sameOrAll = getItemsByCategoryAndLevel('vocab', selectedLevel);
+                const candidates = sameOrAll.length >= 3 ? sameOrAll : ALL_VOCAB;
+                const distractors = shuffleArray(candidates.filter(item => item.meaning !== q.meaning)).slice(0, 2);
+                const choices = shuffleArray([
+                    { label: q.meaning, isCorrect: true },
+                    ...distractors.map(d => ({ label: d.meaning, isCorrect: false }))
+                ]);
+
+                const colors = [
+                    "bg-blue-500 hover:bg-blue-600",
+                    "bg-emerald-500 hover:bg-emerald-600",
+                    "bg-purple-500 hover:bg-purple-600"
+                ];
+                optionsGrid.className = "grid grid-cols-1 sm:grid-cols-3 gap-3";
+                optionsGrid.innerHTML = choices.map((c, idx) => `
+                    <button onclick="checkChoiceAnswer(${c.isCorrect}, '${c.label.replace(/'/g, "\\'")}', ${idx})" class="option-btn btn-3d ${colors[idx % 3]} text-white py-4 px-3 rounded-2xl flex items-center justify-center text-center font-black text-base cursor-pointer">
+                        <span>${c.label}</span>
+                    </button>
+                `).join('');
+            } else if (selectedCategory === 'grammar') {
+                displayEl.className = "jp-font text-2xl sm:text-3xl font-black text-slate-800 leading-relaxed mb-3 mt-3 px-2";
+                displayEl.textContent = q.question;
+                meaningEl.textContent = `句意參考：${q.meaning}`;
+
+                const colors = [
+                    "bg-blue-500 hover:bg-blue-600",
+                    "bg-emerald-500 hover:bg-emerald-600",
+                    "bg-purple-500 hover:bg-purple-600"
+                ];
+                optionsGrid.className = "grid grid-cols-1 sm:grid-cols-3 gap-3";
+                optionsGrid.innerHTML = q.options.map((opt, idx) => `
+                    <button onclick="checkChoiceAnswer(${idx === q.correctIndex}, '${opt.replace(/'/g, "\\'")}', ${idx})" class="option-btn btn-3d ${colors[idx % 3]} text-white py-3.5 px-3 rounded-2xl flex items-center justify-center text-center jp-font font-black text-lg cursor-pointer">
+                        <span>${opt}</span>
+                    </button>
+                `).join('');
+            }
+
+            // 重置提示框與反饋狀態
+            document.getElementById('hint-box').classList.add('hidden');
+            document.getElementById('hint-btn').disabled = false;
+            document.getElementById('hint-btn').classList.remove('opacity-50');
+            
+            document.getElementById('feedback-banner').classList.add('hidden');
+            document.getElementById('next-btn-container').classList.add('hidden');
+
+            // 卡片進場動畫
+            const card = document.getElementById('word-card');
+            card.classList.remove('animate-pop', 'animate-shake', 'border-emerald-400', 'border-rose-400');
+            void card.offsetWidth; // 觸發重繪
+            card.classList.add('animate-pop');
+
+            // 自動播放該題發音
+            speakCurrentWord();
+        }
+
+        /**
+         * 播放當前題目發音
+         */
+        function speakCurrentWord() {
+            const q = currentQuestions[currentIndex];
+            if (!q) return;
+            if (selectedCategory === 'verb') {
+                speakText(q.kana);
+            } else if (selectedCategory === 'grammar') {
+                // 優先唸出不含空白框框的句子，避免唸出括號或空白
+                speakText(q.question || q.speakText);
+            } else {
+                speakText(q.speakText || q.kana);
+            }
+        }
+
+        /**
+         * 顯示提示功能
+         */
+        function showHint() {
+            const q = currentQuestions[currentIndex];
+            const hintBox = document.getElementById('hint-box');
+            const hintText = document.getElementById('hint-text');
+            const hintBtn = document.getElementById('hint-btn');
+
+            if (selectedCategory === 'verb') {
+                hintText.innerHTML = `ます形為 <strong class="text-rose-600 jp-font text-base">「${q.masu}」</strong>。<br>${q.hint}`;
+                speakText(q.masu.split('（')[0]);
+            } else if (selectedCategory === 'vocab') {
+                hintText.innerHTML = `假名讀音為 <strong class="text-rose-600 jp-font text-base">「${q.kana}」</strong>。<br>${q.hint}`;
+                speakText(q.kana);
+            } else {
+                hintText.innerHTML = `${q.hint}`;
+                speakText(q.speakText);
+            }
+
+            hintBox.classList.remove('hidden');
+            hintBtn.disabled = true;
+            hintBtn.classList.add('opacity-50');
+        }
+
+        /**
+         * 檢查單字 / 文法選擇題答案
+         */
+        function checkChoiceAnswer(isCorrect, chosenLabel, chosenIdx) {
+            if (!isAnswering) return;
+            isAnswering = false;
+
+            const q = currentQuestions[currentIndex];
+            const card = document.getElementById('word-card');
+            const feedbackBanner = document.getElementById('feedback-banner');
+            const optionBtns = document.querySelectorAll('.option-btn');
+
+            const correctLabel = selectedCategory === 'vocab' ? q.meaning : q.options[q.correctIndex];
+
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === chosenIdx && isCorrect) {
+                    btn.classList.add('ring-4', 'ring-offset-2', 'ring-emerald-400');
+                } else if (idx === chosenIdx && !isCorrect) {
+                    btn.classList.add('opacity-40', 'ring-4', 'ring-offset-2', 'ring-rose-400');
+                } else if (!isCorrect && btn.textContent.trim() === correctLabel) {
+                    btn.classList.add('ring-4', 'ring-offset-2', 'ring-emerald-400');
+                } else {
+                    btn.classList.add('opacity-40');
+                }
+            });
+
+            if (isCorrect) {
+                correctCount++;
+                updateScoreUI();
+                card.classList.add('border-emerald-400');
+
+                feedbackBanner.className = "rounded-2xl p-3.5 mb-5 text-center font-bold text-sm sm:text-base bg-emerald-100 text-emerald-800 border border-emerald-200 animate-pop";
+                feedbackBanner.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> 正確！答案是「${correctLabel}」`;
+                feedbackBanner.classList.remove('hidden');
+
+                setTimeout(() => {
+                    nextQuestion();
+                }, 950);
+            } else {
+                wrongCount++;
+                wrongWordsList.push({
+                    ...q,
+                    categoryType: selectedCategory,
+                    correctAnswerText: correctLabel,
+                    userSelectedText: chosenLabel
+                });
+                updateScoreUI();
+
+                card.classList.remove('animate-pop');
+                void card.offsetWidth;
+                card.classList.add('animate-shake', 'border-rose-400');
+
+                feedbackBanner.className = "rounded-2xl p-4 mb-5 text-left text-sm bg-rose-50 text-rose-900 border border-rose-200 animate-pop";
+                feedbackBanner.innerHTML = `
+                    <div class="font-bold text-rose-600 text-base mb-1">
+                        <i class="fa-solid fa-circle-xmark mr-1"></i> 答錯囉！正確答案是「${correctLabel}」
+                    </div>
+                    <div class="text-slate-700 leading-relaxed">${q.hint}</div>
+                `;
+                feedbackBanner.classList.remove('hidden');
+                document.getElementById('next-btn-container').classList.remove('hidden');
+            }
+        }
+
+        /**
+         * 檢查動詞分類答案
+         * @param {number} selectedType 使用者選擇的類別 (1, 2, 3)
+         */
+        function checkAnswer(selectedType) {
+            if (!isAnswering) return;
+            isAnswering = false;
+
+            const q = currentQuestions[currentIndex];
+            const isCorrect = (selectedType === q.type);
+            const card = document.getElementById('word-card');
+            const feedbackBanner = document.getElementById('feedback-banner');
+            const optionBtns = document.querySelectorAll('.option-btn');
+
+            // 鎖定所有按鈕並標示正解
+            optionBtns.forEach((btn, idx) => {
+                btn.disabled = true;
+                const btnType = idx + 1;
+                if (btnType === q.type) {
+                    btn.classList.add('ring-4', 'ring-offset-2', 'ring-emerald-400');
+                } else if (btnType === selectedType && !isCorrect) {
+                    btn.classList.add('opacity-40', 'ring-4', 'ring-offset-2', 'ring-rose-400');
+                } else {
+                    btn.classList.add('opacity-40');
+                }
+            });
+
+            if (isCorrect) {
+                // 答對處理
+                correctCount++;
+                updateScoreUI();
+                card.classList.add('border-emerald-400');
+                
+                feedbackBanner.className = "rounded-2xl p-3.5 mb-5 text-center font-bold text-sm sm:text-base bg-emerald-100 text-emerald-800 border border-emerald-200 animate-pop";
+                feedbackBanner.innerHTML = `<i class="fa-solid fa-circle-check mr-1.5"></i> 正確！答案是「${TYPE_NAMES[q.type]}」`;
+                feedbackBanner.classList.remove('hidden');
+
+                // 答對後 0.9 秒自動進入下一題，流暢節奏
+                setTimeout(() => {
+                    nextQuestion();
+                }, 950);
+
+            } else {
+                // 答錯處理
+                wrongCount++;
+                wrongWordsList.push({ ...q, categoryType: 'verb', userSelected: selectedType });
+                updateScoreUI();
+
+                card.classList.remove('animate-pop');
+                void card.offsetWidth;
+                card.classList.add('animate-shake', 'border-rose-400');
+
+                feedbackBanner.className = "rounded-2xl p-4 mb-5 text-left text-sm bg-rose-50 text-rose-900 border border-rose-200 animate-pop";
+                feedbackBanner.innerHTML = `
+                    <div class="font-bold text-rose-600 text-base mb-1">
+                        <i class="fa-solid fa-circle-xmark mr-1"></i> 答錯囉！正確分類是「${TYPE_NAMES[q.type]}」
+                    </div>
+                    <div class="text-slate-700 leading-relaxed">${q.hint}</div>
+                `;
+                feedbackBanner.classList.remove('hidden');
+
+                // 答錯時顯示「下一題」按鈕，讓玩家有時間看清楚解析
+                document.getElementById('next-btn-container').classList.remove('hidden');
+            }
+        }
+
+        /**
+         * 更新分數 UI
+         */
+        function updateScoreUI() {
+            document.getElementById('score-correct').textContent = correctCount;
+            document.getElementById('score-wrong').textContent = wrongCount;
+        }
+
+        /**
+         * 進入下一題或結算
+         */
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                renderQuestion();
+            } else {
+                document.getElementById('progress-bar').style.width = '100%';
+                setTimeout(showResults, 300);
+            }
+        }
+
+        /**
+         * 顯示結算畫面
+         */
+        function showResults() {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            const total = currentQuestions.length;
+            document.getElementById('res-total').textContent = total;
+            document.getElementById('res-correct').textContent = correctCount;
+            document.getElementById('res-wrong').textContent = wrongCount;
+
+            // 評價評語
+            const accuracy = correctCount / total;
+            const commentEl = document.getElementById('result-comment');
+            const badgeEl = document.getElementById('result-badge');
+
+            if (accuracy === 1) {
+                commentEl.textContent = "太神啦！百分之百全對，N5 動詞分類大師就是你！";
+                badgeEl.innerHTML = '<i class="fa-solid fa-crown"></i>';
+                badgeEl.className = "inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-100 text-amber-500 mb-3 text-4xl shadow-inner";
+            } else if (accuracy >= 0.8) {
+                commentEl.textContent = "表現非常優秀！只差一點點就全對囉！";
+                badgeEl.innerHTML = '<i class="fa-solid fa-trophy"></i>';
+                badgeEl.className = "inline-flex items-center justify-center w-20 h-20 rounded-full bg-emerald-100 text-emerald-500 mb-3 text-4xl shadow-inner";
+            } else if (accuracy >= 0.6) {
+                commentEl.textContent = "不錯喔！把下面錯的動詞再複習一下會更強！";
+                badgeEl.innerHTML = '<i class="fa-solid fa-thumbs-up"></i>';
+                badgeEl.className = "inline-flex items-center justify-center w-20 h-20 rounded-full bg-blue-100 text-blue-500 mb-3 text-4xl shadow-inner";
+            } else {
+                commentEl.textContent = "加油！多利用「ます形」規則與提示功能再挑戰一次吧！";
+                badgeEl.innerHTML = '<i class="fa-solid fa-fire"></i>';
+                badgeEl.className = "inline-flex items-center justify-center w-20 h-20 rounded-full bg-rose-100 text-rose-500 mb-3 text-4xl shadow-inner";
+            }
+
+            // 渲染錯題列表
+            const wrongSection = document.getElementById('wrong-list-section');
+            const perfectSection = document.getElementById('perfect-section');
+            const wrongContainer = document.getElementById('wrong-list-container');
+            const retryWrongBtn = document.getElementById('retry-wrong-btn');
+
+            if (wrongWordsList.length === 0) {
+                wrongSection.classList.add('hidden');
+                perfectSection.classList.remove('hidden');
+                retryWrongBtn.classList.add('hidden');
+            } else {
+                wrongSection.classList.remove('hidden');
+                perfectSection.classList.add('hidden');
+                retryWrongBtn.classList.remove('hidden');
+                document.getElementById('retry-wrong-count').textContent = wrongWordsList.length;
+
+                wrongContainer.innerHTML = wrongWordsList.map(item => {
+                    const cat = item.categoryType || 'verb';
+                    const speakStr = cat === 'verb' ? item.kana : (item.speakText || item.kana);
+
+                    if (cat === 'verb') {
+                        const typeBadgeColor = item.type === 1 ? 'bg-blue-100 text-blue-700' : 
+                                               item.type === 2 ? 'bg-emerald-100 text-emerald-700' : 
+                                               'bg-purple-100 text-purple-700';
+                        const formattedWord = formatFuriganaHTML(item.kanji, item.kana, "text-[10px] font-medium text-slate-400");
+                        return `
+                            <div onclick="speakText('${speakStr}')" class="bg-white border border-slate-200 hover:border-rose-300 rounded-2xl p-3.5 flex items-center justify-between transition-all cursor-pointer shadow-2xs group">
+                                <div>
+                                    <div class="flex items-center gap-2 pt-1">
+                                        <span class="text-[10px] font-black text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">${item.level}</span>
+                                        <span class="jp-font font-black text-lg text-slate-800 group-hover:text-rose-600 transition-colors">${formattedWord}</span>
+                                        <span class="text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">${item.meaning}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1">
+                                        ます形：<span class="jp-font font-bold text-slate-700">${item.masu}</span>
+                                        <span class="mx-1.5 text-slate-300">|</span>
+                                        誤選：<span class="text-rose-500 line-through">${TYPE_NAMES[item.userSelected].split('（')[0]}</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-1.5 shrink-0 ml-2">
+                                    <span class="text-xs font-bold px-2.5 py-1 rounded-full ${typeBadgeColor}">
+                                        ${TYPE_NAMES[item.type].split('（')[0]}
+                                    </span>
+                                    <span class="text-xs text-rose-400 group-hover:text-rose-600">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        `;
+                    } else if (cat === 'vocab') {
+                        const formattedWord = formatFuriganaHTML(item.kanji, item.kana, "text-[10px] font-medium text-slate-400");
+                        return `
+                            <div onclick="speakText('${speakStr}')" class="bg-white border border-slate-200 hover:border-rose-300 rounded-2xl p-3.5 flex items-center justify-between transition-all cursor-pointer shadow-2xs group">
+                                <div>
+                                    <div class="flex items-center gap-2 pt-1">
+                                        <span class="text-[10px] font-black text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">${item.level}</span>
+                                        <span class="jp-font font-black text-lg text-slate-800 group-hover:text-rose-600 transition-colors">${formattedWord}</span>
+                                        <span class="text-xs text-slate-400">[${item.kana}]</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1">
+                                        誤選：<span class="text-rose-500 line-through">${item.userSelectedText}</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-1.5 shrink-0 ml-2">
+                                    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">
+                                        ${item.meaning}
+                                    </span>
+                                    <span class="text-xs text-rose-400 group-hover:text-rose-600">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        return `
+                            <div onclick="speakText('${speakStr}')" class="bg-white border border-slate-200 hover:border-rose-300 rounded-2xl p-3.5 flex items-center justify-between transition-all cursor-pointer shadow-2xs group">
+                                <div class="pr-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-[10px] font-black text-rose-600 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded">${item.level}</span>
+                                        <span class="jp-font font-bold text-sm text-slate-800">${item.question}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-1">
+                                        誤選：<span class="text-rose-500 line-through jp-font">${item.userSelectedText}</span>
+                                        <span class="mx-1.5 text-slate-300">|</span>
+                                        <span class="text-slate-600">${item.hint}</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end gap-1.5 shrink-0 ml-2">
+                                    <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 jp-font">
+                                        ${item.correctAnswerText}
+                                    </span>
+                                    <span class="text-xs text-rose-400 group-hover:text-rose-600">
+                                        <i class="fa-solid fa-volume-high"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }).join('');
+            }
+        }
+
+        /**
+         * 只針對錯題重新挑戰
+         */
+        function retryWrongWords() {
+            if (wrongWordsList.length > 0) {
+                startGame(wrongWordsList.length, wrongWordsList);
+            }
+        }
+
+        /**
+         * 放棄確認視窗控制
+         */
+        function confirmQuit() {
+            document.getElementById('quit-modal').classList.remove('hidden');
+        }
+        function closeQuitModal() {
+            document.getElementById('quit-modal').classList.add('hidden');
+        }
+
+        /**
+         * 返回主選單
+         */
+        function resetToHome() {
+            closeQuitModal();
+            stopAllAudio();
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
